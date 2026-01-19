@@ -96,6 +96,11 @@
                         <div data-i18n="Varietas">Varietas</div>
                     </a>
                 </li>
+                <li class="menu-item {{ Request::routeIs('siphama.planting-areas.*') ? 'active' : '' }}">
+                    <a href="{{ route('siphama.planting-areas.index') }}" class="menu-link">
+                        <div data-i18n="Hamparan">Hamparan</div>
+                    </a>
+                </li>
             </ul>
         </li>
 

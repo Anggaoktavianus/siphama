@@ -193,8 +193,8 @@ class PestAttack extends Model
         }
         
         // Total tidak boleh melebihi luas tanam
-        if ($this->plantingArea && $this->total_attack_area > $this->plantingArea->area) {
-            $errors[] = "Total luas serangan ({$this->total_attack_area} Ha) melebihi luas tanam ({$this->plantingArea->area} Ha)";
+        if ($this->plantingArea && $this->total_attack_area > $this->plantingArea->total_area) {
+            $errors[] = "Total luas serangan ({$this->total_attack_area} Ha) melebihi luas tanam ({$this->plantingArea->total_area} Ha)";
         }
         
         return empty($errors) ? true : $errors;

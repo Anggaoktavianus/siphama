@@ -216,9 +216,22 @@ class JatengCsvImportSeeder extends Seeder
         return $this->varieties[$key];
     }
     
+    private $regencyVillageCache = [];
+
     private function getOrCreatePlantingArea($regency, $commodity, $variety, $row)
     {
         $totalArea = floatval($row[5] ?? 0);
+        
+        // Find a representative village (first one) for this regency
+        // This is a WORKAROUND to make data appear in the App which requires Village selection
+        if (!isset($this->regencyVillageCache[$regency->id])) {
+            $village = \App\Models\Village::whereHas('district', function($q) use ($regency) {
+                $q->where('regency_id', $regency->id);
+            })->first();
+            
+            $this->regencyVillageCache[$regency->id] = $village ? $village->id : null;
+        }
+        $villageId = $this->regencyVillageCache[$regency->id];
         
         // Use unique key based on regency + commodity + variety
         $key = $regency->id . '_' . $commodity->id . '_' . $variety->id;
@@ -232,6 +245,7 @@ class JatengCsvImportSeeder extends Seeder
                     'observation_period_id' => $this->observationPeriod->id,
                 ],
                 [
+                    'village_id' => $villageId, // Assign the found village ID
                     'total_area' => $totalArea > 0 ? $totalArea : 1, // Default 1 if 0
                 ]
             );

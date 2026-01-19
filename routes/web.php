@@ -26,6 +26,7 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('pesticides', App\Http\Controllers\Siphama\PesticideController::class);
         Route::resource('varieties', App\Http\Controllers\Siphama\VarietyController::class);
         Route::resource('pest-types', App\Http\Controllers\Siphama\PestTypeController::class);
+        Route::resource('planting-areas', App\Http\Controllers\Siphama\PlantingAreaController::class)->names('siphama.planting-areas');
         Route::resource('users', App\Http\Controllers\Siphama\UserController::class);
 
         // Ajax Routes

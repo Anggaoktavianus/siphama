@@ -13,7 +13,7 @@
                         <div class="card-body">
                             <h5 class="card-title text-primary">Selamat Datang, {{ auth()->user()->name }}! 🎉</h5>
                             <p class="mb-4">
-                                Anda login sebagai <span class="fw-bold">{{ auth()->user()->role->display_name }}</span>.
+                                Anda login sebagai <span class="fw-bold">{{ auth()->user()->name }}</span>.
                                 @if(auth()->user()->province)
                                     Wilayah: {{ auth()->user()->province->name }}
                                 @endif
