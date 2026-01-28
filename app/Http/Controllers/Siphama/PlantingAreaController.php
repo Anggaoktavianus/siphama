@@ -2,177 +2,242 @@
 
 namespace App\Http\Controllers\Siphama;
 
-use App\Http\Controllers\Controller;
-use App\Models\PlantingArea;
-use App\Models\Commodity;
-use App\Models\Variety;
-use App\Models\ObservationPeriod;
 use App\Models\Regency;
-use App\Models\District;
-use App\Models\Village;
+use App\Models\Variety;
+use App\Models\Commodity;
+use App\Models\PlantingArea;
 use Illuminate\Http\Request;
+use App\Models\ObservationPeriod;
 use Illuminate\Support\Facades\DB;
-use Yajra\DataTables\Facades\DataTables;
+use Illuminate\Support\Facades\Log;
+use App\Http\Controllers\Controller;
+use App\Models\District;
+use Illuminate\Support\Facades\Auth;
 
 class PlantingAreaController extends Controller
 {
+    /**
+     * Display a listing of the resource.
+     */
     public function index(Request $request)
     {
-        if ($request->ajax()) {
-            $query = PlantingArea::with(['village.district.regency', 'commodity', 'variety', 'observationPeriod'])
-                ->select('planting_areas.*');
-
-            return DataTables::of($query)
+         if ($request->ajax()) {
+            $query = PlantingArea::query();
+            return \Yajra\DataTables\Facades\DataTables::of($query)
                 ->addIndexColumn()
-                ->addColumn('location', function($row) {
-                    $village = $row->village->name ?? '-';
-                    $district = $row->village->district->name ?? '-';
-                    $regency = $row->village->district->regency->name ?? '-';
-                    return "$village, $district, $regency";
-                })
-                ->addColumn('commodity_name', function($row) {
-                    return $row->commodity->name ?? '-';
-                })
-                ->addColumn('period', function($row) {
+                ->addColumn('observationperiod_id', function($row) {
                     return $row->observationPeriod->name ?? '-';
                 })
-                ->addColumn('area_display', function($row) {
-                    return number_format($row->total_area, 2) . ' Ha';
+                ->addColumn('commodity', function($row) {
+                    return $row->commodity->name ?? '-';
                 })
-                ->addColumn('action', function($row) {
-                    $editUrl = route('siphama.planting-areas.edit', $row->id);
-                    $deleteUrl = route('siphama.planting-areas.destroy', $row->id);
+                ->addColumn('regency', function($row) {
+                    return $row->regency->name ?? '-';
+                })
+                ->addColumn('district', function($row) {
+                    return $row->district->name ?? '-';
+                })
+                ->addColumn('village', function($row) {
+                    return $row->village->name ?? '-';
+                })
+                ->addColumn('action', function ($row) {
+                    $editUrl = route('planting-area.edit', $row->id);
+                    $deleteUrl = route('planting-area.destroy', $row->id);
+                    $csrf = csrf_field();
+                    $method = method_field('DELETE');
+                    
                     return '
-                        <div class="dropdown">
-                            <button type="button" class="btn p-0 dropdown-toggle hide-arrow" data-bs-toggle="dropdown"><i class="bx bx-dots-vertical-rounded"></i></button>
-                            <div class="dropdown-menu">
-                                <a class="dropdown-item" href="'.$editUrl.'"><i class="bx bx-edit-alt me-1"></i> Edit</a>
-                                <form action="'.$deleteUrl.'" method="POST" class="d-inline" onsubmit="return confirm(\'Apakah Anda yakin ingin menghapus data ini?\')">
-                                    '.csrf_field().'
-                                    '.method_field('DELETE').'
-                                    <button type="submit" class="dropdown-item text-danger"><i class="bx bx-trash me-1"></i> Delete</button>
-                                </form>
-                            </div>
+                        <div class="d-flex gap-2">
+                            <a href="' . $editUrl . '" class="btn btn-sm btn-outline-warning" title="Edit">
+                                <i class="bx bx-edit-alt"></i>
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-danger delete-record" data-route="' . $deleteUrl . '" title="Hapus">
+                                <i class="bx bx-trash"></i>
+                            </button>
                         </div>';
                 })
                 ->rawColumns(['action'])
                 ->make(true);
         }
-
-        return view('siphama.planting_areas.index');
+        return view('siphama.planting-area.index');
     }
 
+    /**
+     * Show the form for creating a new resource.
+     */
     public function create()
     {
-        $activePeriods = ObservationPeriod::where('is_active', true)->get();
-        $commodities = Commodity::where('is_active', true)->get();
+        $user = Auth::user();
+         
+        $provinces = DB::table('provinces')->where('id', '33')->get(); // Jateng scope
         
-        $user = auth()->user();
+        // Initial lists based on user scope
         $regencies = $user->regency_id 
             ? Regency::where('id', $user->regency_id)->get() 
             : Regency::where('province_id', '33')->get();
 
-        return view('siphama.planting_areas.create', compact('activePeriods', 'commodities', 'regencies'));
+        $period = ObservationPeriod::all();
+        $commodity = Commodity::all();
+        $varietas = Variety::all();
+        return view('siphama.planting-area.create', compact('regencies', 'period', 'commodity', 'varietas'));
     }
 
+    /**
+     * Store a newly created resource in storage.
+     */
     public function store(Request $request)
     {
         $validated = $request->validate([
             'observation_period_id' => 'required|exists:observation_periods,id',
-            'regency_id' => 'required|exists:regencies,id',
-            'district_id' => 'required|exists:districts,id',
-            'village_id' => 'required|exists:villages,id',
-            'commodity_id' => 'required|exists:commodities,id',
-            'variety_id' => 'nullable|exists:varieties,id',
-            'variety_text' => 'nullable|string|max:200',
-            'total_area' => 'required|numeric|min:0',
-            'planting_age_min' => 'nullable|integer|min:0',
-            'planting_age_max' => 'nullable|integer|min:0',
-            'planting_age_text' => 'nullable|string|max:50',
+            'regency_id'            => 'required|exists:regencies,id',
+            'district_id'           => 'required|exists:districts,id',
+            'village_id'            => 'required|exists:villages,id',
+            'commodity_id'          => 'required|exists:commodities,id',
+            'variety_id'            => 'required|exists:varieties,id',
+            'total_area'            => 'nullable|numeric|min:0',
+            'planting_age_min'      => 'nullable|numeric|min:0',
+            'planting_age_max'      => 'nullable|numeric|min:0',
+            'planting_age_text'     => 'nullable',
+            'latitude'              => 'nullable|string',
+            'longitude'             => 'nullable|string',
+            'source_sheet'          => 'nullable|string',
+            'notes'                 => 'nullable|string',
         ]);
 
-        // Create or find Variety if text provided and ID not
-        if (empty($validated['variety_id']) && !empty($validated['variety_text'])) {
-             // Logic to find variety by name or create new could go here if needed
-             // For now we just store the text reference in variety_text
-             
-             // Or better: auto-create variety master data
-             $variety = Variety::firstOrCreate(
-                ['name' => $validated['variety_text'], 'commodity_id' => $validated['commodity_id']],
-                ['is_active' => true]
-             );
-             $validated['variety_id'] = $variety->id;
+        try {
+            DB::beginTransaction();
+
+            $control = PlantingArea::create([
+                'observation_period_id' => $validated['observation_period_id'],
+                'regency_id'            => $validated['regency_id'],
+                'district_id'           => $validated['district_id'],
+                'village_id'            => $validated['village_id'],
+                'commodity_id'          => $validated['commodity_id'],
+                'variety_id'            => $validated['variety_id'],
+                'total_area'            => $validated['total_area'] ?? 0,
+                'planting_age_min'      => $validated['planting_age_min'] ?? 0,
+                'planting_age_max'      => $validated['planting_age_max'] ?? 0,
+                'planting_age_text'     => $validated['planting_age_text'] ?? null,
+                'latitude'              => $validated['latitude'] ?? null,
+                'longitude'             => $validated['longitude'] ?? null,
+                'source_sheet'          => $validated['source_sheet'] ?? null,
+                'notes'                 => $validated['notes'] ?? null,
+                'created_by'            => Auth::id()
+            ]);
+            
+            DB::commit();
+
+            return redirect()->route('planting-area.index')->with('success', 'Data hamparan berhasil disimpan.');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Error saving planting area: ' . $e->getMessage());
+            return back()->withInput()->withErrors(['msg' => 'Terjadi kesalahan: ' . $e->getMessage()]);
         }
-
-        PlantingArea::create($validated + ['data_source' => 'manual']);
-
-        return redirect()->route('siphama.planting-areas.index')->with('success', 'Data Hamparan berhasil ditambahkan.');
     }
 
-    public function edit(PlantingArea $plantingArea)
+    /**
+     * Display the specified resource.
+     */
+    public function show(string $id)
     {
-        $activePeriods = ObservationPeriod::all(); // Show all periods for edit
-        $commodities = Commodity::where('is_active', true)->get();
-        
-        $user = auth()->user();
-        $regencies = $user->regency_id 
-            ? Regency::where('id', $user->regency_id)->get() 
-            : Regency::where('province_id', '33')->get();
-            
-        $districts = District::where('regency_id', $plantingArea->regency_id)->get();
-        $villages = Village::where('district_id', $plantingArea->district_id)->get();
-        
-        // Ensure variety list matches commodity
-        $varieties = Variety::where('commodity_id', $plantingArea->commodity_id)->get();
+        //
+    }
 
-        return view('siphama.planting_areas.edit', compact(
-            'plantingArea', 'activePeriods', 'commodities', 'regencies', 'districts', 'villages', 'varieties'
+    /**
+     * Show the form for editing the specified resource.
+     */
+    public function edit($id)
+    {
+        $planting = PlantingArea::findOrFail($id);
+        $user = Auth::user();
+
+        $regencies = $user->regency_id
+            ? Regency::where('id', $user->regency_id)->get()
+            : Regency::where('province_id', '33')->get();
+
+        $districts = DB::table('districts')
+            ->where('regency_id', $planting->regency_id)
+            ->get();
+
+        $villages = DB::table('villages')
+            ->where('district_id', $planting->district_id)
+            ->get();
+
+        $period = ObservationPeriod::all();
+        $commodity = Commodity::all();
+        $varietas = Variety::all();
+
+        return view('siphama.planting-area.edit', compact(
+            'planting',
+            'regencies',
+            'districts',
+            'villages',
+            'period',
+            'commodity',
+            'varietas'
         ));
     }
 
-    public function update(Request $request, PlantingArea $plantingArea)
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request, $id)
     {
-        $validated = $request->validate([
+       $validated = $request->validate([
             'observation_period_id' => 'required|exists:observation_periods,id',
-            'regency_id' => 'required|exists:regencies,id',
-            'district_id' => 'required|exists:districts,id',
-            'village_id' => 'required|exists:villages,id',
-            'commodity_id' => 'required|exists:commodities,id',
-            'variety_id' => 'nullable|exists:varieties,id',
-            'variety_text' => 'nullable|string|max:200',
-            'total_area' => 'required|numeric|min:0',
-            'planting_age_min' => 'nullable|integer|min:0',
-            'planting_age_max' => 'nullable|integer|min:0',
-            'planting_age_text' => 'nullable|string|max:50',
+            'regency_id'            => 'required|exists:regencies,id',
+            'district_id'           => 'required|exists:districts,id',
+            'village_id'            => 'required|exists:villages,id',
+            'commodity_id'          => 'required|exists:commodities,id',
+            'variety_id'            => 'required|exists:varieties,id',
+            'total_area'            => 'nullable|numeric|min:0',
+            'planting_age_min'      => 'nullable|numeric|min:0',
+            'planting_age_max'      => 'nullable|numeric|min:0',
+            'planting_age_text'     => 'nullable',
+            'latitude'              => 'nullable|string',
+            'longitude'             => 'nullable|string',
+            'source_sheet'          => 'nullable|string',
+            'notes'                 => 'nullable|string',
         ]);
-        
-        // Auto-create variety if text changed/provided
-        if (empty($validated['variety_id']) && !empty($validated['variety_text'])) {
-             $variety = Variety::firstOrCreate(
-                ['name' => $validated['variety_text'], 'commodity_id' => $validated['commodity_id']],
-                ['is_active' => true]
-             );
-             $validated['variety_id'] = $variety->id;
-        }
 
-        $plantingArea->update($validated);
+        // Cari data lama
+        $planting = PlantingArea::findOrFail($id);
 
-        return redirect()->route('siphama.planting-areas.index')->with('success', 'Data Hamparan berhasil diperbarui.');
+        // Update Data
+       $planting->update([
+            'observation_period_id' => $validated['observation_period_id'],
+            'regency_id'            => $validated['regency_id'],
+            'district_id'           => $validated['district_id'],
+            'village_id'            => $validated['village_id'],
+            'commodity_id'          => $validated['commodity_id'],
+            'variety_id'            => $validated['variety_id'] ?? null,
+
+            'total_area'            => $validated['total_area'] !== null ? (float) $validated['total_area'] : 0,
+            'planting_age_min'      => $validated['planting_age_min'] !== null ? (int) $validated['planting_age_min'] : 0,
+            'planting_age_max'      => $validated['planting_age_max'] !== null ? (int) $validated['planting_age_max'] : 0,
+
+            'planting_age_text'     => $validated['planting_age_text'] ?? null,
+            'latitude'              => $request->latitude !== '' ? (float) $request->latitude : null,
+            'longitude'             => $request->longitude !== '' ? (float) $request->longitude : null,
+            'source_sheet'          => $validated['source_sheet'] ?? null,
+            'notes'                 => $validated['notes'] ?? null,
+        ]);
+
+         return redirect()->route('planting-area.index')->with('success', 'Data hamparan berhasil diedit.');
     }
 
-    public function destroy(PlantingArea $plantingArea)
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy($id)
     {
-        try {
-            $plantingArea->delete();
-            return redirect()->route('siphama.planting-areas.index')->with('success', 'Data Hamparan berhasil dihapus.');
-        } catch (\Exception $e) {
-            return back()->with('error', 'Gagal menghapus data. Mungkin data sedang digunakan.');
-        }
+        PlantingArea::findOrFail($id)->delete();
+
+        return redirect()
+            ->route('planting-area.index')
+            ->with('success', 'Data berhasil dihapus');
     }
-    
-    // AJAX Helpers
-    public function getVarieties($commodityId)
-    {
-        return Variety::where('commodity_id', $commodityId)->where('is_active', true)->orderBy('name')->get();
-    }
+
 }

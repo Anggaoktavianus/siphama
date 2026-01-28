@@ -13,21 +13,29 @@ use App\Exports\PestAttackReportExport;
 use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Support\Facades\Auth;
+
 
 class ReportController extends Controller
 {
     public function index()
-    {
+    {        
         $activePeriods = ObservationPeriod::where('is_active', true)->get();
         $observationPeriods = ObservationPeriod::orderBy('start_date', 'desc')->get();
         $commodities = Commodity::where('is_active', true)->orderBy('name')->get();
         $pestTypes = PestType::where('is_active', true)->orderBy('name')->get();
         
         // User Location Scope Logic
-        $user = auth()->user();
-        $regencies = $user->regency_id 
-            ? Regency::where('id', $user->regency_id)->get() 
-            : Regency::where('province_id', '33')->get(); // Jateng Default
+        $user = Auth::user();
+        
+        $regencies = Regency::query()
+            ->when($user->regency_id, function ($q) use ($user) {
+                $q->where('id', $user->regency_id);
+            }, function ($q) {
+                $q->where('province_id', '33');
+            })
+            ->get();
+
             
         return view('siphama.reports.index', compact(
             'activePeriods', 

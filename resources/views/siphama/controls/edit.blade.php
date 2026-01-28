@@ -51,7 +51,7 @@
                                         data-pest="{{ $attack->pestType->name }}"
                                         data-location="{{ $attack->plantingArea->village->name ?? '-' }}"
                                         data-total="{{ $attack->total_remaining + $attack->total_new }}"
-                                        data-available="{{ max(0, ($attack->remaining_light + $attack->remaining_moderate + $attack->remaining_severe + $attack->remaining_puso + $attack->new_light + $attack->new_moderate + $attack->new_severe + $attack->new_puso) - $attack->controlled_area - $attack->harvested_area) }}"
+                                        {{-- data-available="{{ max(0, ($attack->remaining_light + $attack->remaining_moderate + $attack->remaining_severe + $attack->remaining_puso + $attack->new_light + $attack->new_moderate + $attack->new_severe + $attack->new_puso) - $attack->controlled_area - $attack->harvested_area) }}" --}}
                                         {{ old('pest_attack_id', $pestControl->pest_attack_id) == $attack->id ? 'selected' : '' }}>
                                         {{ $attack->pestType->name }} - {{ $attack->plantingArea->village->name }} ({{ $attack->observationPeriod->name }})
                                     </option>
@@ -67,18 +67,18 @@
                     
                     <div id="attack_info" class="alert alert-info mt-2" style="display:none;">
                         <div class="row">
-                            <div class="col-md-3">
+                            <div class="col-md-4">
                                 <strong>OPT:</strong> <span id="info_pest">-</span>
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-4">
                                 <strong>Lokasi:</strong> <span id="info_location">-</span>
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-4">
                                 <strong>Total Serangan:</strong> <span id="info_total">0</span> Ha
                             </div>
-                            <div class="col-md-3">
+                            {{-- <div class="col-md-3">
                                 <strong>Area Tersedia:</strong> <span id="info_available" class="fw-bold text-success">0</span> Ha
-                            </div>
+                            </div> --}}
                         </div>
                     </div>
                 </div>
@@ -222,7 +222,7 @@ $(document).ready(function() {
             $('#info_pest').text(pest);
             $('#info_location').text(selected.data('location'));
             $('#info_total').text(parseFloat(selected.data('total')).toFixed(2));
-            $('#info_available').text(parseFloat(selected.data('available')).toFixed(2));
+            // $('#info_available').text(parseFloat(selected.data('available')).toFixed(2));
             $('#attack_info').slideDown();
             calculateTotal();
         } else {

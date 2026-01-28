@@ -155,48 +155,102 @@ class PestAttack extends Model
      * Calculate final status automatically
      * Keadaan Akhir = (Sisa + Tambah) - Terkendali - Panen
      */
+    // public function calculateFinalStatus()
+    // {
+    //     $total = $this->total_remaining + $this->total_new;
+    //     $reduced = $this->controlled_area + $this->harvested_area;
+        
+    //     return max(0, $total - $reduced);
+    // }
+
     public function calculateFinalStatus()
     {
-        $total = $this->total_remaining + $this->total_new;
-        $reduced = $this->controlled_area + $this->harvested_area;
-        
-        return max(0, $total - $reduced);
+        $total = $this->total_remaining + $this->total_new;        
+        return max(0, $total);
     }
     
     /**
      * Validate that totals match expected calculations
      */
+    // public function validateTotals()
+    // {
+    //     $errors = [];
+        
+    //     // Total KEADAAN SERANGAN harus = (SISA + TAMBAH) - (TERKENDALI + PANEN)
+    //     $expected_final = $this->calculateFinalStatus();
+    //     $actual_final = $this->total_final;
+        
+    //     if (abs($expected_final - $actual_final) > 0.01) {
+    //         $errors[] = "Total keadaan akhir tidak sesuai. Expected: {$expected_final}, Actual: {$actual_final}";
+    //     }
+        
+    //     // Luas tidak boleh negatif
+    //     $fields = [
+    //         'remaining_light', 'remaining_moderate', 'remaining_severe', 'remaining_puso',
+    //         'new_light', 'new_moderate', 'new_severe', 'new_puso',
+    //         'final_light', 'final_moderate', 'final_severe', 'final_puso',
+    //         'controlled_area', 'harvested_area', 'alert_area', 'total_attack_area'
+    //     ];
+        
+    //     foreach ($fields as $field) {
+    //         if ($this->$field < 0) {
+    //             $errors[] = "Field {$field} tidak boleh negatif: {$this->$field}";
+    //         }
+    //     }
+        
+    //     // Total tidak boleh melebihi luas tanam
+    //     if ($this->plantingArea && $this->total_attack_area > $this->plantingArea->area) {
+    //         $errors[] = "Total luas serangan ({$this->total_attack_area} Ha) melebihi luas tanam ({$this->plantingArea->area} Ha)";
+    //     }
+        
+    //     return empty($errors) ? true : $errors;
+    // }
+
     public function validateTotals()
     {
         $errors = [];
-        
-        // Total KEADAAN SERANGAN harus = (SISA + TAMBAH) - (TERKENDALI + PANEN)
-        $expected_final = $this->calculateFinalStatus();
-        $actual_final = $this->total_final;
-        
-        if (abs($expected_final - $actual_final) > 0.01) {
-            $errors[] = "Total keadaan akhir tidak sesuai. Expected: {$expected_final}, Actual: {$actual_final}";
-        }
-        
-        // Luas tidak boleh negatif
+
+        // 1. Hitung keadaan akhir
+        $expected_final = (float) $this->calculateFinalStatus();
+
+        // if (abs($expected_final) > 0.01) {
+        //     $errors[] = "Total keadaan akhir tidak sesuai. Expected: {$expected_final}";
+        // }
+        // $actual_final   = (float) ($this->total_final ?? 0);
+
+        // if (abs($expected_final - $actual_final) > 0.01) {
+        //     $errors[] = "Total keadaan akhir tidak sesuai. Expected: {$expected_final}, Actual: {$actual_final}";
+        // }
+
+
+        // 2. Validasi field tidak negatif
         $fields = [
             'remaining_light', 'remaining_moderate', 'remaining_severe', 'remaining_puso',
             'new_light', 'new_moderate', 'new_severe', 'new_puso',
             'final_light', 'final_moderate', 'final_severe', 'final_puso',
             'controlled_area', 'harvested_area', 'alert_area', 'total_attack_area'
         ];
-        
+
         foreach ($fields as $field) {
-            if ($this->$field < 0) {
-                $errors[] = "Field {$field} tidak boleh negatif: {$this->$field}";
+            $value = (float) ($this->$field ?? 0);
+            if ($value < 0) {
+                $errors[] = "Field {$field} tidak boleh negatif: {$value}";
             }
         }
-        
-        // Total tidak boleh melebihi luas tanam
-        if ($this->plantingArea && $this->total_attack_area > $this->plantingArea->total_area) {
-            $errors[] = "Total luas serangan ({$this->total_attack_area} Ha) melebihi luas tanam ({$this->plantingArea->total_area} Ha)";
+
+        // 3. Validasi luas tanam 
+        $totalAttack = (float) ($this->total_attack_area ?? 0);
+
+        if ($this->plantingArea) {
+            $plantingArea = (float) ($this->plantingArea->area ?? 0);
+
+            // HANYA dibandingkan kalau luas tanam > 0
+            if ($plantingArea > 0 && $totalAttack > $plantingArea) {
+                $errors[] = "Total luas serangan ({$totalAttack} Ha) melebihi luas tanam ({$plantingArea} Ha)";
+            }
         }
-        
+
         return empty($errors) ? true : $errors;
     }
+
 }

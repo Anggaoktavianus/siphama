@@ -27,7 +27,7 @@
                         <h2 class="fw-bold mb-0 text-dark">{{ $totalReports }}</h2>
                     </div>
                     <div class="avatar avatar-md bg-label-primary rounded p-2">
-                        <i class="bx bxs-report fs-3 text-primary"></i>
+                        <i class="bx bxs-report fs-2 text-primary"></i>
                     </div>
                 </div>
             </div>
@@ -40,7 +40,7 @@
                         <h2 class="fw-bold mb-0 text-dark">{{ number_format($totalAttackArea, 2) }} <span class="fs-6 text-muted fw-normal">Ha</span></h2>
                     </div>
                     <div class="avatar avatar-md bg-label-danger rounded p-2">
-                        <i class="bx bxs-bug fs-3 text-danger"></i>
+                        <i class="bx bxs-bug fs-2 text-danger"></i>
                     </div>
                 </div>
             </div>
@@ -53,7 +53,7 @@
                         <h2 class="fw-bold mb-0 text-dark">{{ number_format($totalAlertArea, 2) }} <span class="fs-6 text-muted fw-normal">Ha</span></h2>
                     </div>
                     <div class="avatar avatar-md bg-label-warning rounded p-2">
-                        <i class="bx bxs-error fs-3 text-warning"></i>
+                        <i class="bx bxs-x-circle fs-2 text-warning"></i>
                     </div>
                 </div>
             </div>
@@ -66,7 +66,7 @@
                         <h2 class="fw-bold mb-0 text-dark">{{ number_format($totalControlledArea, 2) }} <span class="fs-6 text-muted fw-normal">Ha</span></h2>
                     </div>
                     <div class="avatar avatar-md bg-label-success rounded p-2">
-                        <i class="bx bxs-shield-plus fs-3 text-success"></i>
+                        <i class="bx bxs-check-circle fs-2 text-success"></i>
                     </div>
                 </div>
             </div>
@@ -122,18 +122,18 @@ $(document).ready(function() {
         processing: true,
         serverSide: true,
         ajax: '{{ route("attacks.index") }}',
-        columns: [
-            { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
+       columns: [
+            { data: 'DT_RowIndex', orderable: false, searchable: false },
             { data: 'observation_date', name: 'observation_date' },
-            { data: 'observation_month_name', name: 'observation_month', orderable: false },
-            { data: 'location', name: 'location', orderable: false },
+            { data: 'observation_month_name', searchable: false, orderable: false },
+            { data: 'location', searchable: false, orderable: false },
             { data: 'pest_name', name: 'pestType.name' },
-            { data: 'total_remaining_display', name: 'total_remaining', orderable: false },
-            { data: 'total_new_display', name: 'total_new', orderable: false },
-            { data: 'total_final_display', name: 'total_final', orderable: false },
-            { data: 'total_attack_display', name: 'total_attack_area' },
-            { data: 'intensity_badge', name: 'severity_level' },
-            { data: 'action', name: 'action', orderable: false, searchable: false }
+            { data: 'total_remaining_display', searchable: false, orderable: false },
+            { data: 'total_new_display', searchable: false, orderable: false },
+            { data: 'total_final_display', searchable: false, orderable: false },
+            { data: 'total_attack_display', name: 'total_attack_area', searchable: false },
+            { data: 'intensity_badge', searchable: false, orderable: false },
+            { data: 'action', searchable: false, orderable: false }
         ],
         order: [[1, 'desc']], // Sort by date descending
         language: {

@@ -87,7 +87,7 @@
                     <div class="row">
                         <div class="col-md-3 mb-3">
                             <label for="regency_id" class="form-label fw-bold small">Kabupaten/Kota <span class="text-danger">*</span></label>
-                            <select id="regency_id" class="form-select select2" required {{ auth()->user()->regency_id ? 'disabled' : '' }}>
+                            <select id="regency_id" name="regency_id" class="form-select select2" required {{ auth()->user()->regency_id ? 'disabled' : '' }}>
                                 <option value="">Pilih Kabupaten</option>
                                 @foreach($regencies as $regency)
                                     <option value="{{ $regency->id }}" {{ (old('regency_id') == $regency->id || auth()->user()->regency_id == $regency->id) ? 'selected' : '' }}>
@@ -99,21 +99,21 @@
 
                         <div class="col-md-3 mb-3">
                             <label for="district_id" class="form-label fw-bold small">Kecamatan <span class="text-danger">*</span></label>
-                            <select id="district_id" class="form-select select2" required>
+                            <select id="district_id" name="district_id" class="form-select select2" required>
                                 <option value="">Pilih Kecamatan</option>
                             </select>
                         </div>
 
                         <div class="col-md-3 mb-3">
                             <label for="village_id" class="form-label fw-bold small">Desa/Kelurahan <span class="text-danger">*</span></label>
-                            <select id="village_id" class="form-select select2" required>
+                            <select id="village_id" name="village_id" class="form-select select2" required>
                                 <option value="">Pilih Desa</option>
                             </select>
                         </div>
                         
                         <div class="col-md-3 mb-3">
                             <label for="planting_area_id" class="form-label fw-bold small">Hamparan <span class="text-danger">*</span></label>
-                            <select id="planting_area_id" name="planting_area_id" class="form-select select2" required>
+                            <select id="planting_area_id" name="planting_area_id" class="form-select select2" >
                                 <option value="">Pilih Hamparan</option>
                             </select>
                         </div>
@@ -177,6 +177,22 @@
                     </div>
                     <div class="alert alert-secondary mt-2">
                         <strong>Jumlah Sisa:</strong> <span id="total_remaining" class="fw-bold">0.00</span> Ha
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label for="controlled_area" class="form-label fw-bold small">Luas Terkendali (Ha)</label>
+                            <div class="input-group">
+                                <input type="number" step="0.01" id="controlled_area" name="controlled_area" class="form-control calc-field" value="{{ old('controlled_area', 0) }}">
+                                <span class="input-group-text">Ha</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="harvested_area" class="form-label fw-bold small">Luas Panen (Ha)</label>
+                            <div class="input-group">
+                                <input type="number" step="0.01" id="harvested_area" name="harvested_area" class="form-control calc-field" value="{{ old('harvested_area', 0) }}">
+                                <span class="input-group-text">Ha</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -243,7 +259,7 @@
                     <h6 class="fw-bold text-success mb-3"><i class="bx bx-check-circle me-1"></i> KEADAAN SERANGAN (status akhir)</h6>
                     
                     <div class="row mb-3">
-                        <div class="col-md-4">
+                        {{-- <div class="col-md-4">
                             <label for="controlled_area" class="form-label fw-bold small">Terkendali</label>
                             <div class="input-group">
                                 <input type="number" step="0.01" id="controlled_area" name="controlled_area" class="form-control calc-field" value="{{ old('controlled_area', 0) }}">
@@ -256,9 +272,9 @@
                                 <input type="number" step="0.01" id="harvested_area" name="harvested_area" class="form-control calc-field" value="{{ old('harvested_area', 0) }}">
                                 <span class="input-group-text">Ha</span>
                             </div>
-                        </div>
+                        </div> --}}
                         <div class="col-md-4">
-                            <label for="alert_area" class="form-label fw-bold small">Waspada</label>
+                            <label for="alert_area" class="form-label fw-bold small">Luas Area Waspada (Ha)</label>
                             <div class="input-group">
                                 <input type="number" step="0.01" id="alert_area" name="alert_area" class="form-control" value="{{ old('alert_area', 0) }}">
                                 <span class="input-group-text">Ha</span>
@@ -307,10 +323,7 @@
                             <div class="col-md-6">
                                 <strong>Total Luas Serangan:</strong> <span id="total_attack_area_display" class="fw-bold fs-5">0.00</span> Ha
                                 <input type="hidden" id="total_attack_area" name="total_attack_area" value="0">
-                            </div>
-                            <div class="col-md-6 text-end">
-                                <small class="text-muted">Formula: (Sisa + Tambah) - Terkendali - Panen</small>
-                            </div>
+                            </div>                           
                         </div>
                     </div>
                 </div>
@@ -439,7 +452,10 @@ $(document).ready(function() {
         const harvested = parseFloat($('#harvested_area').val() || 0);
         
         const totalBeforeControl = totalRemaining + totalNew;
-        const finalTotal = Math.max(0, totalBeforeControl - controlled - harvested);
+        const finalTotal = Math.max(0, totalBeforeControl);
+
+        // const totalBeforeControl = totalRemaining + totalNew;
+        // const finalTotal = Math.max(0, totalBeforeControl - controlled - harvested);
 
         // Distribute final total proportionally (simplified: keep same ratio)
         const remainingRatio = totalRemaining > 0 ? totalRemaining / totalBeforeControl : 0;

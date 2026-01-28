@@ -126,7 +126,7 @@ $(document).ready(function() {
             { data: 'control_date', name: 'control_date' },
             { data: 'location', name: 'location', orderable: false },
             { data: 'pest_name', name: 'pestAttack.pestType.name' },
-            { data: 'total_control_display', name: 'total_control_area', orderable: false },
+            { data: 'total_control_display', name: 'total_control_area', orderable: false, searchable:false },
             // { data: 'cost_display', name: 'cost' },
             // { data: 'effectiveness_display', name: 'effectiveness_percentage' },
             { data: 'action', name: 'action', orderable: false, searchable: false }

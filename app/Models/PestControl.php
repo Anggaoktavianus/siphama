@@ -60,7 +60,7 @@ class PestControl extends Model
     /**
      * Validate that areas are not negative
      */
-    public function validateAreas()
+     public function validateAreas()
     {
         $errors = [];
         
@@ -79,12 +79,13 @@ class PestControl extends Model
         }
         
         // Total pengendalian tidak boleh melebihi total serangan
-        if ($this->pestAttack) {
-            $total_attack = $this->pestAttack->total_remaining + $this->pestAttack->total_new;
-            if ($this->total_control_area > $total_attack) {
-                $errors[] = "Total luas pengendalian ({$this->total_control_area} Ha) melebihi total luas serangan ({$total_attack} Ha)";
-            }
-        }
+        
+        // if ($this->pestAttack) {
+        //     $total_attack = $this->pestAttack->total_remaining + $this->pestAttack->total_new;
+        //     if ($this->total_control_area > $total_attack) {
+        //         $errors[] = "Total luas pengendalian ({$this->total_control_area} Ha) melebihi total luas serangan ({$total_attack} Ha)";
+        //     }
+        // }
         
         return empty($errors) ? true : $errors;
     }

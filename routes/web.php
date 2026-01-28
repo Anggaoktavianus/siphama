@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Siphama\PestAttackController;
 
 // Auth Routes
 Route::middleware('guest')->group(function () {
@@ -28,6 +29,7 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('pest-types', App\Http\Controllers\Siphama\PestTypeController::class);
         Route::resource('planting-areas', App\Http\Controllers\Siphama\PlantingAreaController::class)->names('siphama.planting-areas');
         Route::resource('users', App\Http\Controllers\Siphama\UserController::class);
+        Route::resource('planting-area', App\Http\Controllers\Siphama\PlantingAreaController::class);
 
         // Ajax Routes
         Route::get('/ajax/regencies/{province}', [App\Http\Controllers\Siphama\UserController::class, 'getRegencies'])->name('ajax.regencies');
@@ -40,6 +42,7 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('reports', App\Http\Controllers\Siphama\ReportController::class);
 
         // API Helper Routes (Internal)
+    
         Route::get('/api/districts/{regencyId}', [App\Http\Controllers\Siphama\PestAttackController::class, 'getDistricts'])->name('api.districts');
         Route::get('/api/villages/{districtId}', [App\Http\Controllers\Siphama\PestAttackController::class, 'getVillages'])->name('api.villages');
         Route::get('/api/planting-areas', [App\Http\Controllers\Siphama\PestAttackController::class, 'getPlantingAreas'])->name('api.planting-areas');
@@ -53,5 +56,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/reports', [App\Http\Controllers\Siphama\ReportController::class, 'index'])->name('reports.index');
         Route::post('/reports/generate', [App\Http\Controllers\Siphama\ReportController::class, 'generate'])->name('reports.generate');
         Route::post('/reports/excel', [App\Http\Controllers\Siphama\ReportController::class, 'generateExcel'])->name('reports.excel');
+
+
+        Route::get('/logout', [App\Http\Controllers\AuthController::class, 'logout'])->middleware('auth')->name('logout');
     });
 });

@@ -63,7 +63,7 @@
                 <th rowspan="2" width="5%">Luas Panen</th>
                 
                 <th colspan="5">TAMBAH SERANGAN</th>
-                <th colspan="4">PENGENDALIAN</th>
+                <th colspan="5">PENGENDALIAN</th>
                 <th colspan="5">KEADAAN SERANGAN</th>
                 <th rowspan="2" width="5%">Luas Waspada</th>
             </tr>
@@ -88,6 +88,7 @@
                 <th width="4%">Hayati</th>
                 <th width="4%">Eradikasi</th>
                 <th width="4%">Lain</th>
+                <th width="4%">Jumlah</th>
                 
                 <!-- KEADAAN SERANGAN Sub-columns -->
                 <th width="4%">Ringan</th>
@@ -136,6 +137,7 @@
                 <td class="text-end">{{ number_format($control->pesticide_biological_area ?? 0, 2) }}</td>
                 <td class="text-end">{{ number_format($control->eradication_area ?? 0, 2) }}</td>
                 <td class="text-end">{{ number_format($control->other_method_area ?? 0, 2) }}</td>
+                <td class="text-end bg-warning" style="--bs-bg-opacity: .2;">{{ number_format($control->total_method, 2) }}</td>
                 
                 <!-- KEADAAN SERANGAN -->
                 <td class="text-end">{{ number_format($item->final_light, 2) }}</td>
@@ -174,10 +176,16 @@
                 <td class="text-end">{{ number_format($data->sum('new_severe'), 2) }}</td>
                 <td class="text-end">{{ number_format($data->sum('new_puso'), 2) }}</td>
                 <td class="text-end">{{ number_format($data->sum('total_new'), 2) }}</td>
+               
                 
                 <!-- PENGENDALIAN TOTAL (Complex relation sum, approximated for preview) -->
                 <!-- Note: Ideally strict summation, but blade logic limited for embedded relations sum -->
-                <td colspan="4" class="text-center">-</td> 
+                {{-- <td colspan="4" class="text-center">-</td>  --}}
+                <td class="text-end">{{  number_format( $data->flatMap(fn($item) => $item->pestControls)->sum('pesticide_chemical_area'), 2) }}</td>
+                <td class="text-end">{{  number_format( $data->flatMap(fn($item) => $item->pestControls)->sum('pesticide_biological_area'), 2) }}</td>
+                <td class="text-end">{{  number_format( $data->flatMap(fn($item) => $item->pestControls)->sum('eradication_area'), 2) }}</td>
+                <td class="text-end">{{  number_format( $data->flatMap(fn($item) => $item->pestControls)->sum('other_method_area'), 2) }}</td>
+                <td class="text-end">{{  number_format( $data->flatMap(fn($item) => $item->pestControls)->sum('total_method'), 2) }}</td>
                 
                 <!-- AKHIR TOTAL -->
                 <td class="text-end">{{ number_format($data->sum('final_light'), 2) }}</td>

@@ -2,17 +2,18 @@
 
 namespace App\Http\Controllers\Siphama;
 
-use App\Http\Controllers\Controller;
+use App\Models\Regency;
+use App\Models\Village;
+use App\Models\District;
+use App\Models\PestType;
 use App\Models\PestAttack;
 use App\Models\PlantingArea;
-use App\Models\PestType;
-use App\Models\ObservationPeriod;
-use App\Models\Regency;
-use App\Models\District;
-use App\Models\Village;
 use Illuminate\Http\Request;
+use App\Models\ObservationPeriod;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\Auth;
 
 class PestAttackController extends Controller
 {
@@ -89,14 +90,14 @@ class PestAttackController extends Controller
         $totalControlledArea = PestAttack::sum('controlled_area');
         $totalAttackArea = PestAttack::sum('total_attack_area');
 
-        return view('siphama.attacks.index', compact('totalReports', 'totalAlertArea', 'totalControlledArea', 'totalAttackArea'));
+        return view('siphama.attacks.index', compact('totalReports', 'totalAlertArea', 'totalControlledArea','totalAttackArea' ));
     }
 
     public function create()
     {
         $activePeriods = ObservationPeriod::where('is_active', true)->get();
         // Assuming current user context for location filtering
-        $user = auth()->user();
+        $user = Auth::user();
         
         $provinces = DB::table('provinces')->where('id', '33')->get(); // Jateng scope
         
@@ -145,7 +146,13 @@ class PestAttackController extends Controller
         try {
             DB::beginTransaction();
 
-            $plantingArea = PlantingArea::findOrFail($validated['planting_area_id']);
+            // $plantingArea = PlantingArea::findOrFail($validated['planting_area_id']);
+
+            $plantingArea = null;
+
+            if (!empty($validated['planting_area_id'])) {
+                $plantingArea = PlantingArea::find($validated['planting_area_id']);
+            }
             
             // Determine max intensity category
             $intensity = 'ringan';
@@ -173,19 +180,19 @@ class PestAttackController extends Controller
                 'new_puso' => $validated['new_puso'] ?? 0,
                 
                 // KEADAAN AKHIR
-                'controlled_area' => $validated['controlled_area'] ?? 0,
-                'harvested_area' => $validated['harvested_area'] ?? 0,
-                'alert_area' => $validated['alert_area'] ?? 0,
-                'final_light' => $validated['final_light'] ?? 0,
+                'controlled_area' => $validated['controlled_area'] ?? 0, // terkendali
+                'harvested_area' => $validated['harvested_area'] ?? 0, // panen
+                'alert_area' => $validated['alert_area'] ?? 0, // waspada
+                'final_light' => $validated['final_light'] ?? 0, 
                 'final_moderate' => $validated['final_moderate'] ?? 0,
                 'final_severe' => $validated['final_severe'] ?? 0,
                 'final_puso' => $validated['final_puso'] ?? 0,
-                'total_attack_area' => $validated['total_attack_area'] ?? 0,
+                'total_attack_area' => $validated['total_attack_area'] ?? 0, // total luas serangan
                 
                 'severity_level' => $intensity,
                 'notes' => $validated['notes'],
                 'data_source' => 'manual',
-                'created_by' => auth()->id()
+                'created_by' => Auth::id()
             ]);
             
             // Validate totals using model method
@@ -216,7 +223,7 @@ class PestAttackController extends Controller
             if ($period) $activePeriods->push($period);
         }
 
-        $user = auth()->user();
+        $user = Auth::user();
         $regencies = $user->regency_id 
             ? Regency::where('id', $user->regency_id)->get() 
             : Regency::where('province_id', '33')->get();
@@ -365,7 +372,7 @@ class PestAttackController extends Controller
 
     public function getPlantingAreas(Request $request)
     {
-        $user = auth()->user();
+        $user = Auth::user();
         
         $query = PlantingArea::with(['commodity', 'variety'])
             ->where('village_id', $request->village_id);

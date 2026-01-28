@@ -48,7 +48,7 @@
                         <div class="card-body">
                             <div class="card-title d-flex align-items-start justify-content-between">
                                 <div class="avatar flex-shrink-0">
-                                    <span class="avatar-initial rounded bg-label-warning"><i class="bx bx-map-alt"></i></span>
+                                    <span class="avatar-initial rounded bg-label-warning"><i class="bx bx-map"></i></span>
                                 </div>
                             </div>
                             <span class="fw-semibold d-block mb-1">Luas Terkena</span>

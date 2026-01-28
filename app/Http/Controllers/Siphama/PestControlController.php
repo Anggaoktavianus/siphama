@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers\Siphama;
 
-use App\Http\Controllers\Controller;
-use App\Models\PestControl;
-use App\Models\PestAttack;
 use App\Models\Pesticide;
+use App\Models\PestAttack;
+use App\Models\PestControl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\Auth;
 
 class PestControlController extends Controller
 {
@@ -97,6 +98,7 @@ class PestControlController extends Controller
             'pesticide_biological_area' => 'nullable|numeric|min:0',
             'eradication_area' => 'nullable|numeric|min:0',
             'other_method_area' => 'nullable|numeric|min:0',
+            'total_method' => 'nullable',
             
             // Details
             'control_method_description' => 'nullable|string',
@@ -117,13 +119,14 @@ class PestControlController extends Controller
                 'pesticide_biological_area' => $validated['pesticide_biological_area'] ?? 0,
                 'eradication_area' => $validated['eradication_area'] ?? 0,
                 'other_method_area' => $validated['other_method_area'] ?? 0,
+                'total_method' => $validated['total_method'] ?? 0,
                 'control_method_description' => $validated['control_method_description'],
                 'eradication_method' => $validated['eradication_method'],
                 'other_method' => $validated['other_method'],
                 'cost' => $validated['cost'] ?? 0,
                 'effectiveness_percentage' => $validated['effectiveness_percentage'],
                 'notes' => $validated['notes'],
-                'created_by' => auth()->id(),
+                'created_by' => Auth::id(),
             ]);
             
             // Validate areas using model method

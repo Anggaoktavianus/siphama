@@ -80,6 +80,13 @@
         <!-- Master Data -->
         <li class="menu-header small text-uppercase"><span class="menu-header-text">Master Data</span></li>
         
+        <li class="menu-item {{ Request::routeIs('planting-area.*') ? 'active' : '' }}">
+            <a href="{{ route('planting-area.index') }}" class="menu-link">
+                <i class="menu-icon tf-icons bx bx-area"></i>
+                <div data-i18n="Period">Hamparan</div>
+            </a>
+        </li>
+        
         <li class="menu-item {{ Request::routeIs('commodities.*') || Request::routeIs('varieties.*') ? 'active open' : '' }}">
             <a href="javascript:void(0);" class="menu-link menu-toggle">
                 <i class="menu-icon tf-icons bx bx-leaf-alt"></i>
@@ -123,7 +130,7 @@
             </ul>
         </li>
 
-         <li class="menu-item {{ Request::routeIs('observation-periods.*') ? 'active' : '' }}">
+        <li class="menu-item {{ Request::routeIs('observation-periods.*') ? 'active' : '' }}">
             <a href="{{ route('observation-periods.index') }}" class="menu-link">
                 <i class="menu-icon tf-icons bx bx-calendar"></i>
                 <div data-i18n="Period">Periode Pengamatan</div>
@@ -140,12 +147,20 @@
                 <div data-i18n="Support">Manajemen User</div>
             </a>
         </li>
-        <li class="menu-item">
+        {{-- <li class="menu-item">
             <a href="javascript:void(0);" class="menu-link">
                 <i class="menu-icon tf-icons bx bx-cog"></i>
                 <div data-i18n="Documentation">Settings</div>
             </a>
-        </li>
+        </li> --}}
         @endif
+
+        <li class="menu-header small text-uppercase"><span class="menu-header-text">Log Out</span></li>
+        <li class="menu-item">
+            <a href="/siphama/logout" class="menu-link">
+                <i class='menu-icon bx  bx-arrow-out-right-stroke-circle-half'></i> 
+                <div data-i18n="Support">Log Out</div>
+            </a>
+        </li>
     </ul>
 </aside>

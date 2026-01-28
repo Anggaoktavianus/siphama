@@ -198,6 +198,22 @@
                     <div class="alert alert-secondary mt-2">
                         <strong>Jumlah Sisa:</strong> <span id="total_remaining" class="fw-bold">0.00</span> Ha
                     </div>
+                      <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label for="controlled_area" class="form-label fw-bold small">Luas Terkendali (Ha)</label>
+                            <div class="input-group">
+                                <input type="number" step="0.01" id="controlled_area" name="controlled_area" class="form-control calc-field" value="{{ old('controlled_area', $pestAttack->controlled_area) }}">
+                                <span class="input-group-text">Ha</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="harvested_area" class="form-label fw-bold small">Luas Panen (Ha)</label>
+                            <div class="input-group">
+                                <input type="number" step="0.01" id="harvested_area" name="harvested_area" class="form-control calc-field" value="{{ old('harvested_area', $pestAttack->harvested_area) }}">
+                                <span class="input-group-text">Ha</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <hr class="my-4">
@@ -264,21 +280,7 @@
                     
                     <div class="row mb-3">
                         <div class="col-md-4">
-                            <label for="controlled_area" class="form-label fw-bold small">Terkendali</label>
-                            <div class="input-group">
-                                <input type="number" step="0.01" id="controlled_area" name="controlled_area" class="form-control calc-field" value="{{ old('controlled_area', $pestAttack->controlled_area) }}">
-                                <span class="input-group-text">Ha</span>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <label for="harvested_area" class="form-label fw-bold small">Panen</label>
-                            <div class="input-group">
-                                <input type="number" step="0.01" id="harvested_area" name="harvested_area" class="form-control calc-field" value="{{ old('harvested_area', $pestAttack->harvested_area) }}">
-                                <span class="input-group-text">Ha</span>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <label for="alert_area" class="form-label fw-bold small">Waspada</label>
+                            <label for="alert_area" class="form-label fw-bold small">Luas Area Waspada (Ha)</label>
                             <div class="input-group">
                                 <input type="number" step="0.01" id="alert_area" name="alert_area" class="form-control" value="{{ old('alert_area', $pestAttack->alert_area) }}">
                                 <span class="input-group-text">Ha</span>

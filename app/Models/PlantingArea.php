@@ -31,8 +31,8 @@ class PlantingArea extends Model
         'total_area' => 'decimal:2',
         'planting_age_min' => 'integer',
         'planting_age_max' => 'integer',
-        'latitude' => 'decimal:8',
-        'longitude' => 'decimal:8',
+        // 'latitude' => 'decimal:8',
+        // 'longitude' => 'decimal:8',
     ];
     
     public function observationPeriod(): BelongsTo

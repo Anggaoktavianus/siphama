@@ -15,7 +15,7 @@ class ObservationPeriodSeeder extends Seeder
     public function run(): void
     {
         ObservationPeriod::create([
-            'id' => 1,
+            'id' => 2,
             'code' => 'TB-2-SEP-2025',
             'name' => 'TB 2 SEPTEMBER 2025',
             'start_date' => '2025-09-16', // TB 2 starts mid month usually
