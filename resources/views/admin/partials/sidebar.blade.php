@@ -80,12 +80,12 @@
         <!-- Master Data -->
         <li class="menu-header small text-uppercase"><span class="menu-header-text">Master Data</span></li>
         
-        <li class="menu-item {{ Request::routeIs('planting-area.*') ? 'active' : '' }}">
+        <!-- <li class="menu-item {{ Request::routeIs('planting-area.*') ? 'active' : '' }}">
             <a href="{{ route('planting-area.index') }}" class="menu-link">
                 <i class="menu-icon tf-icons bx bx-area"></i>
                 <div data-i18n="Period">Hamparan</div>
             </a>
-        </li>
+        </li> -->
         
         <li class="menu-item {{ Request::routeIs('commodities.*') || Request::routeIs('varieties.*') ? 'active open' : '' }}">
             <a href="javascript:void(0);" class="menu-link menu-toggle">
@@ -103,11 +103,11 @@
                         <div data-i18n="Varietas">Varietas</div>
                     </a>
                 </li>
-                <li class="menu-item {{ Request::routeIs('siphama.planting-areas.*') ? 'active' : '' }}">
+                <!-- <li class="menu-item {{ Request::routeIs('siphama.planting-areas.*') ? 'active' : '' }}">
                     <a href="{{ route('siphama.planting-areas.index') }}" class="menu-link">
                         <div data-i18n="Hamparan">Hamparan</div>
                     </a>
-                </li>
+                </li> -->
             </ul>
         </li>
 

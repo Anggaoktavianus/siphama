@@ -47,11 +47,14 @@
                 <td class="text-center">{{ $index + 1 }}</td>
                 <td>{{ $item->control_date->format('d/m/Y') }}</td>
                 <td>
-                    @if($item->pestAttack->plantingArea->village)
+                    @if($item->pestAttack->plantingArea?->village)
                         {{ $item->pestAttack->plantingArea->village->name }}<br>
                         <small>{{ $item->pestAttack->plantingArea->village->district->name ?? '-' }}</small>
+                    @elseif($item->pestAttack->village_id)
+                        {{ \App\Models\Village::find($item->pestAttack->village_id)?->name ?? '-' }}<br>
+                        <small>{{ $item->pestAttack->district_id ? \App\Models\District::find($item->pestAttack->district_id)?->name : '-' }}</small>
                     @else
-                        {{ $item->pestAttack->plantingArea->regency->name ?? 'Lokasi Tidak Diketahui' }}
+                        Lokasi Tidak Diketahui
                     @endif
                 </td>
                 <td>{{ $item->pestAttack->pestType->name }}</td>

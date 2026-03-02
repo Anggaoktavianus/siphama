@@ -95,32 +95,67 @@
                                     </option>
                                 @endforeach
                             </select>
+                            @if(auth()->user()->regency_id)
+                                <input type="hidden" name="regency_id" value="{{ auth()->user()->regency_id }}">
+                            @endif
                         </div>
 
                         <div class="col-md-3 mb-3">
                             <label for="district_id" class="form-label fw-bold small">Kecamatan <span class="text-danger">*</span></label>
-                            <select id="district_id" name="district_id" class="form-select select2" required>
+                            <select id="district_id" name="district_id" class="form-select select2" required {{ auth()->user()->district_id ? 'disabled' : '' }}>
                                 <option value="">Pilih Kecamatan</option>
+                                @foreach($districts as $district)
+                                    <option value="{{ $district->id }}" {{ (old('district_id') == $district->id || auth()->user()->district_id == $district->id) ? 'selected' : '' }}>
+                                        {{ $district->name }}
+                                    </option>
+                                @endforeach
                             </select>
+                            @if(auth()->user()->district_id)
+                                <input type="hidden" name="district_id" value="{{ auth()->user()->district_id }}">
+                            @endif
                         </div>
 
                         <div class="col-md-3 mb-3">
                             <label for="village_id" class="form-label fw-bold small">Desa/Kelurahan <span class="text-danger">*</span></label>
-                            <select id="village_id" name="village_id" class="form-select select2" required>
+                            <select id="village_id" name="village_id" class="form-select select2" required {{ auth()->user()->village_id ? 'disabled' : '' }}>
                                 <option value="">Pilih Desa</option>
+                                @foreach($villages as $village)
+                                    <option value="{{ $village->id }}" {{ (old('village_id') == $village->id || auth()->user()->village_id == $village->id) ? 'selected' : '' }}>
+                                        {{ $village->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @if(auth()->user()->village_id)
+                                <input type="hidden" name="village_id" value="{{ auth()->user()->village_id }}">
+                            @endif
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <label for="commodity_id" class="form-label fw-bold small">Komoditas <span class="text-danger">*</span></label>
+                            <select id="commodity_id" name="commodity_id" class="form-select select2" required>
+                                <option value="">Pilih Komoditas</option>
+                                @foreach($commodities as $commodity)
+                                    <option value="{{ $commodity->id }}" {{ old('commodity_id') == $commodity->id ? 'selected' : '' }}>
+                                        {{ $commodity->name }}
+                                    </option>
+                                @endforeach
                             </select>
                         </div>
                         
                         <div class="col-md-3 mb-3">
-                            <label for="planting_area_id" class="form-label fw-bold small">Hamparan <span class="text-danger">*</span></label>
-                            <select id="planting_area_id" name="planting_area_id" class="form-select select2" >
-                                <option value="">Pilih Hamparan</option>
+                            <label for="variety_ids" class="form-label fw-bold small">Varietas <span class="text-danger">*</span></label>
+                            <select id="variety_ids" name="variety_ids[]" class="form-select select2" multiple="multiple" required>
+                                <option value="">Pilih Varietas</option>
                             </select>
                         </div>
-                    </div>
-                    
-                    <div id="planting_area_info" class="alert alert-info mt-2" style="display:none;">
-                        <strong>Detail Hamparan:</strong> Luas: <span id="area_size" class="fw-bold">0</span> Ha | Umur: <span id="planting_age" class="fw-bold">0</span> HST | Varietas: <span id="variety_name" class="fw-bold">-</span>
+
+                        <div class="col-md-3 mb-3">
+                            <label for="total_area" class="form-label fw-bold small">Luas Hamparan (Ha) <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input type="number" step="0.01" id="total_area" name="total_area" class="form-control" value="{{ old('total_area') }}" placeholder="0.00" required>
+                                <span class="input-group-text">Ha</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -368,11 +403,13 @@ $(document).ready(function() {
         });
     }
 
-    if(regencyId) loadDistricts(regencyId);
+    if(regencyId && $('#district_id option').length <= 1) {
+        loadDistricts(regencyId);
+    }
 
     $('#regency_id').change(function() {
         loadDistricts($(this).val());
-        $('#village_id, #planting_area_id').html('<option value="">-</option>');
+        $('#village_id').html('<option value="">-</option>');
     });
 
     $('#district_id').change(function() {
@@ -385,32 +422,22 @@ $(document).ready(function() {
         });
     });
 
-    $('#village_id').change(function() {
-        const villageId = $(this).val();
-        const periodId = $('#observation_period_id').val();
-        if(!villageId || !periodId) return;
+    // Commodity Change -> Load Varieties
+    $('#commodity_id').change(function() {
+        const commodityId = $(this).val();
+        const $varietySelect = $('#variety_ids');
+        
+        $varietySelect.empty().append('<option value="">Pilih Varietas</option>');
+        
+        if(!commodityId) return;
 
-        $.get('{{ route("api.planting-areas") }}', { village_id: villageId, observation_period_id: periodId }, function(data) {
-            let options = '<option value="">Pilih Hamparan</option>';
+        $.get(`{{ url('/siphama/api/varieties') }}/${commodityId}`, function(data) {
             data.forEach(item => {
-                const label = `${item.commodity.name} - ${item.total_area} Ha`;
-                options += `<option value="${item.id}" data-area="${item.total_area}" data-age="${item.planting_age_text}" data-variety="${item.variety ? item.variety.name : '-'}">${label}</option>`;
+                const option = new Option(item.name, item.id, false, false);
+                $varietySelect.append(option);
             });
-            $('#planting_area_id').html(options);
+            $varietySelect.trigger('change');
         });
-    });
-
-    $('#planting_area_id').change(function() {
-        const selected = $(this).find(':selected');
-        const area = selected.data('area');
-        if(area) {
-            $('#area_size').text(area);
-            $('#planting_age').text(selected.data('age'));
-            $('#variety_name').text(selected.data('variety'));
-            $('#planting_area_info').slideDown();
-        } else {
-            $('#planting_area_info').slideUp();
-        }
     });
 
     // Search Pest Types
@@ -428,7 +455,7 @@ $(document).ready(function() {
     });
 
     // AUTO-CALCULATION LOGIC
-    $('.calc-field').on('input', calculateAll);
+    $('.calc-field, #total_area').on('input', calculateAll);
 
     function calculateAll() {
         // 1. Jumlah Sisa
@@ -454,13 +481,7 @@ $(document).ready(function() {
         const totalBeforeControl = totalRemaining + totalNew;
         const finalTotal = Math.max(0, totalBeforeControl);
 
-        // const totalBeforeControl = totalRemaining + totalNew;
-        // const finalTotal = Math.max(0, totalBeforeControl - controlled - harvested);
-
         // Distribute final total proportionally (simplified: keep same ratio)
-        const remainingRatio = totalRemaining > 0 ? totalRemaining / totalBeforeControl : 0;
-        const newRatio = totalNew > 0 ? totalNew / totalBeforeControl : 0;
-
         $('#final_light').val(((parseFloat($('#remaining_light').val() || 0) + parseFloat($('#new_light').val() || 0)) * (finalTotal / totalBeforeControl || 0)).toFixed(2));
         $('#final_moderate').val(((parseFloat($('#remaining_moderate').val() || 0) + parseFloat($('#new_moderate').val() || 0)) * (finalTotal / totalBeforeControl || 0)).toFixed(2));
         $('#final_severe').val(((parseFloat($('#remaining_severe').val() || 0) + parseFloat($('#new_severe').val() || 0)) * (finalTotal / totalBeforeControl || 0)).toFixed(2));
@@ -471,8 +492,8 @@ $(document).ready(function() {
         $('#total_attack_area_display').text(finalTotal.toFixed(2));
 
         // 5. Validation Warning
-        const plantingArea = parseFloat($('#area_size').text() || 0);
-        if(finalTotal > plantingArea && plantingArea > 0) {
+        const totalArea = parseFloat($('#total_area').val() || 0);
+        if(finalTotal > totalArea && totalArea > 0) {
             $('#total_attack_area_display').removeClass('text-primary').addClass('text-danger');
         } else {
             $('#total_attack_area_display').removeClass('text-danger').addClass('text-primary');

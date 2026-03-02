@@ -13,6 +13,8 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 
+use Illuminate\Support\Facades\DB;
+
 class PestAttackReportExport implements FromCollection, WithHeadings, WithStyles, WithColumnWidths, WithTitle
 {
     protected $filters;
@@ -38,8 +40,10 @@ class PestAttackReportExport implements FromCollection, WithHeadings, WithStyles
     {
         $query = PestAttack::with([
             'plantingArea.regency',
-            'plantingArea.commodity',
+            'plantingArea.commodity', 
             'plantingArea.variety',
+            'commodity',
+            'regency', // Eager load direct regency
             'pestType',
             'pestControls'
         ]);
@@ -50,15 +54,16 @@ class PestAttackReportExport implements FromCollection, WithHeadings, WithStyles
         }
         
         if (!empty($this->filters['regency_id'])) {
-            $query->whereHas('plantingArea', function($q) {
-                $q->where('regency_id', $this->filters['regency_id']);
+            $query->where(function($q) {
+                $q->where('regency_id', $this->filters['regency_id'])
+                  ->orWhereHas('plantingArea', function($sq) {
+                      $sq->where('regency_id', $this->filters['regency_id']);
+                  });
             });
         }
         
         if (!empty($this->filters['commodity_id'])) {
-            $query->whereHas('plantingArea', function($q) {
-                $q->where('commodity_id', $this->filters['commodity_id']);
-            });
+            $query->where('commodity_id', $this->filters['commodity_id']);
         }
         
         if (!empty($this->filters['pest_type_id'])) {
@@ -66,9 +71,12 @@ class PestAttackReportExport implements FromCollection, WithHeadings, WithStyles
         }
         
         // Sorting matching the Preview (Pest Type Code > Regency Name)
-        $query->join('planting_areas', 'pest_attacks.planting_area_id', '=', 'planting_areas.id')
+        // Use left joins to include records without planting_area_id
+        $query->leftJoin('planting_areas', 'pest_attacks.planting_area_id', '=', 'planting_areas.id')
               ->join('pest_types', 'pest_attacks.pest_type_id', '=', 'pest_types.id')
-              ->join('regencies', 'planting_areas.regency_id', '=', 'regencies.id')
+              ->leftJoin('regencies', function($join) {
+                   $join->on('regencies.id', '=', DB::raw('COALESCE(planting_areas.regency_id, pest_attacks.regency_id)'));
+               })
               ->select('pest_attacks.*')
               ->orderBy('pest_types.code')
               ->orderBy('regencies.name');
@@ -83,14 +91,31 @@ class PestAttackReportExport implements FromCollection, WithHeadings, WithStyles
             $plantingArea = $attack->plantingArea;
             $control = $attack->pestControls->first(); // Get first control record
             
+            // Resolve values with fallbacks
+            $regencyName = $attack->regency->name ?? $plantingArea?->regency?->name ?? '-';
+            $commodityCode = $attack->commodity->code ?? $plantingArea?->commodity?->code ?? '-';
+            $commodityName = $attack->commodity->name ?? $plantingArea?->commodity?->name ?? '-';
+            
+            // Resolve Variety: Check varieties pivot first, then variety_text, then plantingArea
+            $variety = '-';
+            if ($attack->varieties->isNotEmpty()) {
+                $variety = $attack->varieties->pluck('name')->implode(', ');
+            } elseif (!empty($attack->variety_text)) {
+                $variety = $attack->variety_text;
+            } elseif ($plantingArea) {
+                $variety = $plantingArea->variety_text ?? $plantingArea->variety?->name ?? '-';
+            }
+
+            $area = $attack->total_area > 0 ? $attack->total_area : ($plantingArea?->total_area ?? 0);
+
             $data->push([
                 $no++, // No
-                $plantingArea->regency->name ?? '-', // Kabupaten
-                $plantingArea->commodity->code ?? '-', // Kode Kom
-                $plantingArea->commodity->name ?? '-', // Komoditas
-                $plantingArea->variety_text ?? $plantingArea->variety->name ?? '-', // Varietas
-                $plantingArea->total_area ?? 0, // Luas
-                $plantingArea->planting_age_text ?? '-', // Umur Tanaman
+                $regencyName, // Kabupaten
+                $commodityCode, // Kode Kom
+                $commodityName, // Komoditas
+                $variety, // Varietas
+                $area, // Luas
+                $plantingArea->planting_age_text ?? '-', // Umur Tanaman (Keep from PlantingArea for now, or add field later if needed)
                 $attack->pestType->code ?? '-', // Kode OPT
                 $attack->pestType->name ?? '-', // Jenis OPT
                 

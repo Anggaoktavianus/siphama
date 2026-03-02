@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 
 class ReportController extends Controller
@@ -61,17 +62,22 @@ class ReportController extends Controller
         $title = $request->report_type === 'attacks' ? 'Laporan Serangan OPT' : 'Laporan Pengendalian OPT';
 
         if ($request->report_type === 'attacks') {
-            $query = PestAttack::with(['plantingArea.village.district.regency', 'pestType', 'observationPeriod', 'pestControls'])
+            $query = PestAttack::with(['plantingArea.village.district.regency', 'commodity', 'pestType', 'observationPeriod', 'pestControls', 'varieties'])
                 ->whereBetween('observation_date', [$startDate, $endDate])
-                ->join('planting_areas', 'pest_attacks.planting_area_id', '=', 'planting_areas.id')
+                ->leftJoin('planting_areas', 'pest_attacks.planting_area_id', '=', 'planting_areas.id')
                 ->join('pest_types', 'pest_attacks.pest_type_id', '=', 'pest_types.id')
-                ->join('regencies', 'planting_areas.regency_id', '=', 'regencies.id')
+                ->leftJoin('regencies', function($join) {
+                    $join->on('regencies.id', '=', DB::raw('COALESCE(planting_areas.regency_id, pest_attacks.regency_id)'));
+                })
                 ->select('pest_attacks.*')
                 ->orderBy('pest_types.code')
                 ->orderBy('regencies.name');
 
             if ($regencyId) {
-                $query->where('planting_areas.regency_id', $regencyId);
+                $query->where(function($q) use ($regencyId) {
+                    $q->where('planting_areas.regency_id', $regencyId)
+                      ->orWhere('pest_attacks.regency_id', $regencyId);
+                });
             }
 
             $data = $query->get();
@@ -81,15 +87,20 @@ class ReportController extends Controller
             $query = PestControl::with(['pestAttack.plantingArea.village.district.regency', 'pestAttack.pestType'])
                 ->whereBetween('control_date', [$startDate, $endDate])
                 ->join('pest_attacks', 'pest_controls.pest_attack_id', '=', 'pest_attacks.id')
-                ->join('planting_areas', 'pest_attacks.planting_area_id', '=', 'planting_areas.id')
+                ->leftJoin('planting_areas', 'pest_attacks.planting_area_id', '=', 'planting_areas.id')
                 ->join('pest_types', 'pest_attacks.pest_type_id', '=', 'pest_types.id')
-                ->join('regencies', 'planting_areas.regency_id', '=', 'regencies.id')
+                ->leftJoin('regencies', function($join) {
+                    $join->on('regencies.id', '=', DB::raw('COALESCE(planting_areas.regency_id, pest_attacks.regency_id)'));
+                })
                 ->select('pest_controls.*')
                 ->orderBy('pest_types.code')
                 ->orderBy('regencies.name');
 
             if ($regencyId) {
-                $query->where('planting_areas.regency_id', $regencyId);
+                $query->where(function($q) use ($regencyId) {
+                    $q->where('planting_areas.regency_id', $regencyId)
+                      ->orWhere('pest_attacks.regency_id', $regencyId);
+                });
             }
 
             $data = $query->get();

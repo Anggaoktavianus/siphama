@@ -95,6 +95,8 @@
                     <thead>
                         <tr>
                             <th class="bg-primary text-white">No</th>
+                            <th class="bg-primary text-white">Aksi</th>
+                            <th class="bg-primary text-white">Status</th>
                             <th class="bg-primary text-white">Tanggal</th>
                             <th class="bg-primary text-white">Bulan</th>
                             <th class="bg-primary text-white">Lokasi</th>
@@ -103,11 +105,38 @@
                             <th class="bg-primary text-white">Tambah</th>
                             <th class="bg-primary text-white">Akhir</th>
                             <th class="bg-primary text-white">Total</th>
-                            <th class="bg-primary text-white">Status</th>
-                            <th class="bg-primary text-white">Aksi</th>
+                            
+                            
                         </tr>
                     </thead>
                 </table>
+            </div>
+        </div>
+    </div>
+</div>
+    <!-- Reject Modal -->
+    <div class="modal fade" id="rejectModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <form id="rejectForm" method="POST" action="">
+                    @csrf
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="exampleModalLabel1">Tolak Data</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col mb-3">
+                                <label for="note" class="form-label">Alasan Penolakan</label>
+                                <textarea name="note" id="note" class="form-control" rows="3" required placeholder="Masukkan alasan penolakan..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-danger">Tolak Data</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
@@ -124,6 +153,9 @@ $(document).ready(function() {
         ajax: '{{ route("attacks.index") }}',
        columns: [
             { data: 'DT_RowIndex', orderable: false, searchable: false },
+            
+            { data: 'action', searchable: false, orderable: false },
+             { data: 'status_badge', name: 'status', orderable: false, searchable: false },
             { data: 'observation_date', name: 'observation_date' },
             { data: 'observation_month_name', searchable: false, orderable: false },
             { data: 'location', searchable: false, orderable: false },
@@ -132,14 +164,20 @@ $(document).ready(function() {
             { data: 'total_new_display', searchable: false, orderable: false },
             { data: 'total_final_display', searchable: false, orderable: false },
             { data: 'total_attack_display', name: 'total_attack_area', searchable: false },
-            { data: 'intensity_badge', searchable: false, orderable: false },
-            { data: 'action', searchable: false, orderable: false }
+           
+           
+           
         ],
         order: [[1, 'desc']], // Sort by date descending
         language: {
             url: "{{ asset('backend/assets/js/datatables-id.json') }}"
         }
     });
+    
+    // Function to set reject URL
+    window.setRejectUrl = function(url) {
+        $('#rejectForm').attr('action', url);
+    };
 
     // Custom Search
     $('#customSearch').on('keyup', function() {

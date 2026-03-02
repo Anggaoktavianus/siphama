@@ -37,14 +37,21 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/ajax/villages/{district}', [App\Http\Controllers\Siphama\UserController::class, 'getVillages'])->name('ajax.villages');
         
         // Core Features (Placeholders for now)
+        Route::get('attacks/{id}/approve', [App\Http\Controllers\Siphama\PestAttackController::class, 'approve'])->name('attacks.approve');
+        Route::post('attacks/{id}/reject', [App\Http\Controllers\Siphama\PestAttackController::class, 'reject'])->name('attacks.reject');
         Route::resource('attacks', App\Http\Controllers\Siphama\PestAttackController::class);
+
+        Route::get('controls/{id}/approve', [App\Http\Controllers\Siphama\PestControlController::class, 'approve'])->name('controls.approve');
+        Route::post('controls/{id}/reject', [App\Http\Controllers\Siphama\PestControlController::class, 'reject'])->name('controls.reject');
         Route::resource('controls', App\Http\Controllers\Siphama\PestControlController::class);
+
         Route::resource('reports', App\Http\Controllers\Siphama\ReportController::class);
 
         // API Helper Routes (Internal)
     
         Route::get('/api/districts/{regencyId}', [App\Http\Controllers\Siphama\PestAttackController::class, 'getDistricts'])->name('api.districts');
         Route::get('/api/villages/{districtId}', [App\Http\Controllers\Siphama\PestAttackController::class, 'getVillages'])->name('api.villages');
+        Route::get('/api/varieties/{commodityId}', [App\Http\Controllers\Siphama\PestAttackController::class, 'getVarieties'])->name('api.varieties');
         Route::get('/api/planting-areas', [App\Http\Controllers\Siphama\PestAttackController::class, 'getPlantingAreas'])->name('api.planting-areas');
         Route::get('/api/search-pest-types', [App\Http\Controllers\Siphama\PestAttackController::class, 'searchPestTypes'])->name('api.search-pest-types');
         
@@ -58,6 +65,6 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/reports/excel', [App\Http\Controllers\Siphama\ReportController::class, 'generateExcel'])->name('reports.excel');
 
 
-        Route::get('/logout', [App\Http\Controllers\AuthController::class, 'logout'])->middleware('auth')->name('logout');
+        Route::get('/logout', [App\Http\Controllers\AuthController::class, 'logout'])->middleware('auth')->name('siphama.logout');
     });
 });

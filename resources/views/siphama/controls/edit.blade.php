@@ -37,6 +37,29 @@
             <form action="{{ route('controls.update', $pestControl->id) }}" method="POST" id="controlForm">
                 @csrf
                 @method('PUT')
+
+                {{-- Status Alert --}}
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <h6 class="mb-1">Status Laporan: <span class="badge bg-label-{{ $pestControl->status_badge }}">{{ $pestControl->status_label }}</span></h6>
+                                @if($pestControl->status == 'revision')
+                                    <div class="alert alert-danger mt-3 mb-0">
+                                        <i class="bx bx-error me-2"></i> <strong>Catatan Revisi:</strong> {{ $pestControl->rejection_note }}
+                                    </div>
+                                @elseif($pestControl->status != 'submitted')
+                                     <div class="alert alert-warning mt-3 mb-0">
+                                        <i class="bx bx-info-circle me-2"></i> <strong>Perhatian:</strong> Mengubah data ini akan mengulang proses verifikasi dari awal (Status kembali menjadi Menunggu Verifikasi).
+                                    </div>
+                                @endif
+                                 @if($pestControl->approved_at)
+                                    <small class="text-muted d-block mt-2">Disetujui penuh pada: {{ \Carbon\Carbon::parse($pestControl->approved_at)->format('d/m/Y H:i') }}</small>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 
                 <!-- Section 1: Pilih Serangan -->
                 <div class="mb-4">
@@ -47,13 +70,16 @@
                             <select id="pest_attack_id" name="pest_attack_id" class="form-select select2" required>
                                 <option value="">Pilih Serangan...</option>
                                 @foreach($availableAttacks as $attack)
+                                    @php
+                                        $locationName = $attack->plantingArea?->village?->name 
+                                            ?? ($attack->village_id ? \App\Models\Village::find($attack->village_id)?->name : '-');
+                                    @endphp
                                     <option value="{{ $attack->id }}" 
                                         data-pest="{{ $attack->pestType->name }}"
-                                        data-location="{{ $attack->plantingArea->village->name ?? '-' }}"
+                                        data-location="{{ $locationName }}"
                                         data-total="{{ $attack->total_remaining + $attack->total_new }}"
-                                        {{-- data-available="{{ max(0, ($attack->remaining_light + $attack->remaining_moderate + $attack->remaining_severe + $attack->remaining_puso + $attack->new_light + $attack->new_moderate + $attack->new_severe + $attack->new_puso) - $attack->controlled_area - $attack->harvested_area) }}" --}}
                                         {{ old('pest_attack_id', $pestControl->pest_attack_id) == $attack->id ? 'selected' : '' }}>
-                                        {{ $attack->pestType->name }} - {{ $attack->plantingArea->village->name }} ({{ $attack->observationPeriod->name }})
+                                        {{ $attack->pestType->name }} - {{ $locationName }} ({{ $attack->observationPeriod->name }})
                                     </option>
                                 @endforeach
                             </select>

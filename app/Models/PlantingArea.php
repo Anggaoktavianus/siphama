@@ -69,4 +69,19 @@ class PlantingArea extends Model
     {
         return $this->hasMany(PestAttack::class);
     }
+
+    /**
+     * Get the display name for the planting area.
+     */
+    public function getDisplayNameAttribute(): string
+    {
+        $village = $this->village->name ?? '-';
+        $commodity = $this->commodity->name ?? '-';
+        $variety = $this->variety_text ?? ($this->variety->name ?? '-');
+        $area = $this->total_area . ' Ha';
+        
+        return "{$commodity} ({$variety}) - {$village} ({$area})";
+    }
+
+    protected $appends = ['display_name'];
 }

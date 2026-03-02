@@ -4,13 +4,36 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class PestAttack extends Model
 {
+    const STATUS_SUBMITTED = 'submitted';
+    const STATUS_APPROVED_DISTRICT = 'approved_district';
+    const STATUS_APPROVED_REGENCY = 'approved_regency';
+    const STATUS_APPROVED_LAB = 'approved_lab';
+    const STATUS_APPROVED_PROVINCE = 'approved_province';
+    const STATUS_APPROVED = 'approved';
+    const STATUS_REVISION = 'revision';
+    const STATUS_REJECTED = 'rejected';
+
     protected $fillable = [
+        'status',
+        'rejection_note',
+        'approved_by_district',
+        'approved_by_regency',
+        'approved_by_lab',
+        'approved_by_province',
+        'approved_at',
         'planting_area_id',
+        'regency_id',
+        'district_id',
+        'village_id',
+        'commodity_id',
+        'variety_text',
+        'total_area',
         'pest_type_id',
         'observation_period_id',
         'observation_date',
@@ -39,10 +62,14 @@ class PestAttack extends Model
         'notes',
         'created_by',
     ];
+
+    protected $appends = ['status_label', 'status_badge'];
+
     
     protected $casts = [
         'observation_date' => 'date',
         'observation_month' => 'integer',
+        'total_area' => 'decimal:2',
         'remaining_light' => 'decimal:2',
         'remaining_moderate' => 'decimal:2',
         'remaining_severe' => 'decimal:2',
@@ -67,7 +94,23 @@ class PestAttack extends Model
     {
         return $this->belongsTo(PlantingArea::class);
     }
+
+    public function commodity(): BelongsTo
+    {
+        return $this->belongsTo(Commodity::class);
+    }
     
+    /**
+     * Get the varieties associated with the pest attack.
+     */
+    public function varieties(): BelongsToMany
+    {
+        return $this->belongsToMany(Variety::class, 'pest_attack_variety');
+    }
+
+    /**
+     * Get the pest type for the attack.
+     */
     public function pestType(): BelongsTo
     {
         return $this->belongsTo(PestType::class);
@@ -96,6 +139,71 @@ class PestAttack extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(AttackDocument::class);
+    }
+
+    public function regency(): BelongsTo
+    {
+        return $this->belongsTo(Regency::class);
+    }
+
+    public function district(): BelongsTo
+    {
+        return $this->belongsTo(District::class);
+    }
+
+    public function village(): BelongsTo
+    {
+        return $this->belongsTo(Village::class);
+    }
+
+    public function districtApprover(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by_district');
+    }
+
+    public function regencyApprover(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by_regency');
+    }
+
+    public function labApprover(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by_lab');
+    }
+
+    public function provinceApprover(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by_province');
+    }
+
+    public function getStatusLabelAttribute()
+    {
+        return match($this->status) {
+            self::STATUS_SUBMITTED => 'Menunggu Verifikasi Kecamatan',
+            self::STATUS_APPROVED_DISTRICT => 'Menunggu Verifikasi Kabupaten',
+            self::STATUS_APPROVED_REGENCY => 'Menunggu Verifikasi LPHP',
+            self::STATUS_APPROVED_LAB => 'Menunggu Verifikasi Provinsi',
+            self::STATUS_APPROVED_PROVINCE => 'Disetujui Provinsi',
+            self::STATUS_APPROVED => 'Disetujui',
+            self::STATUS_REVISION => 'Revisi',
+            self::STATUS_REJECTED => 'Ditolak',
+            default => 'Unknown'
+        };
+    }
+
+    public function getStatusBadgeAttribute()
+    {
+        return match($this->status) {
+            self::STATUS_SUBMITTED => 'warning',
+            self::STATUS_APPROVED_DISTRICT => 'info',
+            self::STATUS_APPROVED_REGENCY => 'primary',
+            self::STATUS_APPROVED_LAB => 'primary',
+            self::STATUS_APPROVED_PROVINCE => 'success',
+            self::STATUS_APPROVED => 'success',
+            self::STATUS_REVISION => 'warning',
+            self::STATUS_REJECTED => 'danger',
+            default => 'secondary'
+        };
     }
 
     public function getTotalDamageAreaAttribute()

@@ -46,13 +46,16 @@
                             <select id="pest_attack_id" name="pest_attack_id" class="form-select select2" required>
                                 <option value="">Pilih Serangan...</option>
                                 @foreach($availableAttacks as $attack)
+                                    @php
+                                        $locationName = $attack->plantingArea?->village?->name 
+                                            ?? ($attack->village_id ? \App\Models\Village::find($attack->village_id)?->name : '-');
+                                    @endphp
                                     <option value="{{ $attack->id }}" 
                                         data-pest="{{ $attack->pestType->name }}"
-                                        data-location="{{ $attack->plantingArea->village->name ?? '-' }}"
+                                        data-location="{{ $locationName }}"
                                         data-total="{{ $attack->total_remaining + $attack->total_new }}"
-                                        {{-- data-available="{{ max(0, ($attack->remaining_light + $attack->remaining_moderate + $attack->remaining_severe + $attack->remaining_puso + $attack->new_light + $attack->new_moderate + $attack->new_severe + $attack->new_puso) - $attack->controlled_area - $attack->harvested_area) }}" --}}
                                         {{ old('pest_attack_id') == $attack->id ? 'selected' : '' }}>
-                                        {{ $attack->pestType->name }} - {{ $attack->plantingArea->village->name }} ({{ $attack->observationPeriod->name }})
+                                        {{ $attack->pestType->name }} - {{ $locationName }} ({{ $attack->observationPeriod->name }})
                                     </option>
                                 @endforeach
                             </select>

@@ -103,10 +103,38 @@
                             <th class="bg-primary text-white">Total Luas</th>
                             {{-- <th class="bg-primary text-white">Biaya</th> --}}
                             {{-- <th class="bg-primary text-white">Efektivitas</th> --}}
+                            <th class="bg-primary text-white">Status</th>
                             <th class="bg-primary text-white">Aksi</th>
                         </tr>
                     </thead>
                 </table>
+            </div>
+        </div>
+    </div>
+</div>
+    <!-- Reject Modal -->
+    <div class="modal fade" id="rejectModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <form id="rejectForm" method="POST" action="">
+                    @csrf
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="exampleModalLabel1">Tolak Data</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col mb-3">
+                                <label for="note" class="form-label">Alasan Penolakan</label>
+                                <textarea name="note" id="note" class="form-control" rows="3" required placeholder="Masukkan alasan penolakan..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-danger">Tolak Data</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
@@ -127,6 +155,7 @@ $(document).ready(function() {
             { data: 'location', name: 'location', orderable: false },
             { data: 'pest_name', name: 'pestAttack.pestType.name' },
             { data: 'total_control_display', name: 'total_control_area', orderable: false, searchable:false },
+            { data: 'status_badge', name: 'status', orderable: false, searchable: false },
             // { data: 'cost_display', name: 'cost' },
             // { data: 'effectiveness_display', name: 'effectiveness_percentage' },
             { data: 'action', name: 'action', orderable: false, searchable: false }
@@ -136,6 +165,11 @@ $(document).ready(function() {
             url: "{{ asset('backend/assets/js/datatables-id.json') }}"
         }
     });
+    
+    // Function to set reject URL
+    window.setRejectUrl = function(url) {
+        $('#rejectForm').attr('action', url);
+    };
 
     // Custom Search
     $('#customSearch').on('keyup', function() {

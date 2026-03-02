@@ -9,7 +9,46 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PestControl extends Model
 {
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::saved(function ($control) {
+            if ($control->pestAttack) {
+                $totalControlled = \App\Models\PestControl::where('pest_attack_id', $control->pest_attack_id)
+                    ->get()
+                    ->sum('control_area');
+                $control->pestAttack->update(['controlled_area' => $totalControlled]);
+            }
+        });
+
+        static::deleted(function ($control) {
+            if ($control->pestAttack) {
+                $totalControlled = \App\Models\PestControl::where('pest_attack_id', $control->pest_attack_id)
+                    ->get()
+                    ->sum('control_area');
+                $control->pestAttack->update(['controlled_area' => $totalControlled]);
+            }
+        });
+    }
+
+    const STATUS_SUBMITTED = 'submitted';
+    const STATUS_APPROVED_DISTRICT = 'approved_district';
+    const STATUS_APPROVED_REGENCY = 'approved_regency';
+    const STATUS_APPROVED_LAB = 'approved_lab';
+    const STATUS_APPROVED_PROVINCE = 'approved_province';
+    const STATUS_APPROVED = 'approved';
+    const STATUS_REVISION = 'revision';
+    const STATUS_REJECTED = 'rejected';
+
     protected $fillable = [
+        'status',
+        'rejection_note',
+        'approved_by_district',
+        'approved_by_regency',
+        'approved_by_lab',
+        'approved_by_province',
+        'approved_at',
         'pest_attack_id',
         'control_date',
         'pesticide_chemical_area',
@@ -25,6 +64,9 @@ class PestControl extends Model
         'notes',
         'created_by',
     ];
+
+    protected $appends = ['status_label', 'status_badge'];
+
     
     protected $casts = [
         'control_date' => 'date',
@@ -105,6 +147,56 @@ class PestControl extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(ControlDocument::class);
+    }
+
+    public function districtApprover(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by_district');
+    }
+
+    public function regencyApprover(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by_regency');
+    }
+
+    public function labApprover(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by_lab');
+    }
+
+    public function provinceApprover(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by_province');
+    }
+
+    public function getStatusLabelAttribute()
+    {
+        return match($this->status) {
+            self::STATUS_SUBMITTED => 'Menunggu Verifikasi Kecamatan',
+            self::STATUS_APPROVED_DISTRICT => 'Menunggu Verifikasi Kabupaten',
+            self::STATUS_APPROVED_REGENCY => 'Menunggu Verifikasi LPHP',
+            self::STATUS_APPROVED_LAB => 'Menunggu Verifikasi Provinsi',
+            self::STATUS_APPROVED_PROVINCE => 'Disetujui Provinsi',
+            self::STATUS_APPROVED => 'Disetujui',
+            self::STATUS_REVISION => 'Revisi',
+            self::STATUS_REJECTED => 'Ditolak',
+            default => 'Unknown'
+        };
+    }
+
+    public function getStatusBadgeAttribute()
+    {
+        return match($this->status) {
+            self::STATUS_SUBMITTED => 'warning',
+            self::STATUS_APPROVED_DISTRICT => 'info',
+            self::STATUS_APPROVED_REGENCY => 'primary',
+            self::STATUS_APPROVED_LAB => 'primary',
+            self::STATUS_APPROVED_PROVINCE => 'success',
+            self::STATUS_APPROVED => 'success',
+            self::STATUS_REVISION => 'warning',
+            self::STATUS_REJECTED => 'danger',
+            default => 'secondary'
+        };
     }
 
     public function getControlAreaAttribute(): float

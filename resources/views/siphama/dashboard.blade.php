@@ -147,11 +147,14 @@
                             <tr>
                                 <td>{{ $attack->created_at->format('d/m/Y') }}</td>
                                 <td>
-                                    @if($attack->plantingArea->village)
+                                    @if($attack->plantingArea?->village)
                                         {{ $attack->plantingArea->village->name }}<br>
                                         <small class="text-muted">{{ $attack->plantingArea->regency->name ?? '-' }}</small>
+                                    @elseif($attack->village_id)
+                                        {{ \App\Models\Village::find($attack->village_id)?->name ?? '-' }}<br>
+                                        <small class="text-muted">{{ $attack->regency_id ? \App\Models\Regency::find($attack->regency_id)?->name : '-' }}</small>
                                     @else
-                                        {{ $attack->plantingArea->regency->name ?? 'Lokasi Tidak Diketahui' }}
+                                        Lokasi Tidak Diketahui
                                     @endif
                                 </td>
                                 <td>{{ $attack->pestType->name ?? '-' }}</td>
